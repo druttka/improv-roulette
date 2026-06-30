@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Improv Roulette</title>
+<style>
+  :root {
+    --bg: #0f0c29;
+    --bg2: #302b63;
+    --bg3: #24243e;
+    --accent: #ff5e7e;
+    --accent2: #ffd166;
+    --card: rgba(255, 255, 255, 0.06);
+    --text: #f5f5fa;
+    --muted: #b8b8d0;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    min-height: 100vh;
+    font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+    color: var(--text);
+    background: linear-gradient(135deg, var(--bg), var(--bg2), var(--bg3));
+    background-attachment: fixed;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    gap: 28px;
+  }
+
+  header { text-align: center; }
+
+  h1 {
+    font-size: clamp(2rem, 6vw, 3.2rem);
+    letter-spacing: -1px;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  .subtitle { color: var(--muted); margin-top: 6px; font-size: 1rem; }
+
+  .cards {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 18px;
+    width: 100%;
+    max-width: 820px;
+  }
+
+  @media (max-width: 640px) {
+    .cards { grid-template-columns: 1fr; }
+  }
+
+  .card {
+    background: var(--card);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 18px;
+    padding: 26px 20px;
+    text-align: center;
+    backdrop-filter: blur(8px);
+    min-height: 150px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 12px;
+    transition: transform 0.2s ease, border-color 0.2s ease;
+  }
+
+  .card.pop { transform: scale(1.04); border-color: var(--accent); }
+
+  .card .label {
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    font-size: 0.72rem;
+    color: var(--muted);
+  }
+
+  .card .value {
+    font-size: clamp(1.3rem, 4vw, 1.9rem);
+    font-weight: 700;
+    line-height: 1.2;
+    min-height: 1.2em;
+  }
+
+  .card.rolling .value { opacity: 0.55; }
+
+  button {
+    font-size: 1.15rem;
+    font-weight: 700;
+    color: #1a1633;
+    background: linear-gradient(90deg, var(--accent2), var(--accent));
+    border: none;
+    border-radius: 999px;
+    padding: 16px 42px;
+    cursor: pointer;
+    box-shadow: 0 8px 24px rgba(255, 94, 126, 0.35);
+    transition: transform 0.1s ease, box-shadow 0.2s ease;
+  }
+
+  button:hover { transform: translateY(-2px); box-shadow: 0 12px 30px rgba(255, 94, 126, 0.45); }
+  button:active { transform: translateY(0); }
+  button:disabled { opacity: 0.6; cursor: default; transform: none; }
+
+  footer { color: var(--muted); font-size: 0.8rem; text-align: center; }
+</style>
+</head>
+<body>
+  <header>
+    <h1>Improv Roulette</h1>
+    <p class="subtitle">Spin up a status, a physicality, and an emotion.</p>
+  </header>
+
+  <div class="cards">
+    <div class="card" id="card-status">
+      <span class="label">Status</span>
+      <span class="value" id="val-status">&mdash;</span>
+    </div>
+    <div class="card" id="card-physicality">
+      <span class="label">Physicality</span>
+      <span class="value" id="val-physicality">&mdash;</span>
+    </div>
+    <div class="card" id="card-emotion">
+      <span class="label">Emotion / State</span>
+      <span class="value" id="val-emotion">&mdash;</span>
+    </div>
+  </div>
+
+  <button id="spin">Spin the wheel</button>
+
+  <footer>Click the button. Commit to the combo. No take-backs.</footer>
+
+  <script>
+    const OPTIONS = {
+      status: [
+        "High status",
+        "Medium status",
+        "Low status"
+      ],
+      physicality: [
+        "Lead with your chin",
+        "Slouching",
+        "Stiff neck",
+        "One shoulder raised",
+        "Pointed elbows",
+        "Heavy feet",
+        "Tilted head",
+        "Hands always moving",
+        "Locked knees",
+        "Chest puffed out",
+        "Curled-in posture",
+        "Wide stance",
+        "Constant fidgeting",
+        "Limp wrists",
+        "Jutting jaw",
+        "Bouncing on toes",
+        "Crossed arms",
+        "Leading with the belly",
+        "Tight, small movements",
+        "Slow, dragging steps"
+      ],
+      emotion: [
+        "Frazzled",
+        "Angry",
+        "Late",
+        "Smug",
+        "Heartbroken",
+        "Suspicious",
+        "Overjoyed",
+        "Exhausted",
+        "Nervous",
+        "Bored",
+        "In love",
+        "Paranoid",
+        "Distracted",
+        "Defensive",
+        "Hopeful",
+        "Embarrassed",
+        "Impatient",
+        "Grieving",
+        "Giddy",
+        "Lost",
+        "Starstruck",
+        "Defeated",
+        "Curious",
+        "Overwhelmed"
+      ]
+    };
+
+    const cards = {
+      status: { el: document.getElementById("card-status"), val: document.getElementById("val-status") },
+      physicality: { el: document.getElementById("card-physicality"), val: document.getElementById("val-physicality") },
+      emotion: { el: document.getElementById("card-emotion"), val: document.getElementById("val-emotion") }
+    };
+
+    const spinBtn = document.getElementById("spin");
+
+    function pick(arr) {
+      return arr[Math.floor(Math.random() * arr.length)];
+    }
+
+    function spinCard(key, duration) {
+      return new Promise((resolve) => {
+        const { el, val } = cards[key];
+        const list = OPTIONS[key];
+        el.classList.add("rolling");
+        const interval = setInterval(() => {
+          val.textContent = pick(list);
+        }, 60);
+        setTimeout(() => {
+          clearInterval(interval);
+          const final = pick(list);
+          val.textContent = final;
+          el.classList.remove("rolling");
+          el.classList.add("pop");
+          setTimeout(() => el.classList.remove("pop"), 250);
+          resolve(final);
+        }, duration);
+      });
+    }
+
+    async function spinAll() {
+      spinBtn.disabled = true;
+      spinBtn.textContent = "Spinning...";
+      await Promise.all([
+        spinCard("status", 700),
+        spinCard("physicality", 1000),
+        spinCard("emotion", 1300)
+      ]);
+      spinBtn.disabled = false;
+      spinBtn.textContent = "Spin again";
+    }
+
+    spinBtn.addEventListener("click", spinAll);
+  </script>
+</body>
+</html>
